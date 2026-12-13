@@ -31,4 +31,23 @@ void main() {
     );
     expect(resolved, const StThemeData.light());
   });
+
+  group('asAgent', () {
+    for (final theme in [const StThemeData.light(), const StThemeData.dark()]) {
+      test('${theme.brightness.name}: accent を agentAccent に差し替える', () {
+        final agent = theme.asAgent();
+        expect(agent.accent, theme.agentAccent);
+        expect(agent.onAccent, theme.onAgentAccent);
+        expect(agent.foreground, theme.foreground);
+      });
+
+      test('${theme.brightness.name}: 2 回かけても結果が同じ', () {
+        expect(theme.asAgent().asAgent(), theme.asAgent());
+      });
+    }
+  });
+
+  test('space は unit の倍数を返す', () {
+    expect(const StThemeData.light().space(3), 12);
+  });
 }
