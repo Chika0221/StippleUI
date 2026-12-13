@@ -8,7 +8,7 @@
 
 ## 状態
 
-まだ開発の初期段階。今あるのはテーマ（`StTheme` と `StThemeData`）と、`StButton`、`StSwitch`、`StSegmentMeter`、`StDotGrid`、`StAgentScope`。`example/` のギャラリーで、ライトとダーク、AI 操作中の表示を切り替えて試せる。
+まだ開発の初期段階。今あるのはテーマ（`StTheme` と `StThemeData`）と、`StButton`、`StSwitch`、`StSegmentMeter`、`StDotGrid`、`StAgentScope`、`StHalftoneFill`、`StToast` と `StToaster`。`example/` のギャラリーで、ライトとダーク、AI 操作中の表示を切り替えて試せる。
 
 ## 使い方
 
