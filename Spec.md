@@ -44,13 +44,13 @@
 |---|---|---|---|---|
 | `background` | 画面の背景 | `#FFFFFF` | `#111111` | 実装済み |
 | `foreground` | 文字・線 | `#111111` | `#F5F5F5` | 実装済み |
-| `surface` | パネルなど一段上の面 | 未定 | 未定 | 未実装 |
-| `muted` | 補助の文字・無効状態 | 未定 | 未定 | 未実装 |
-| `border` | 罫線 | 未定 | 未定 | 未実装 |
-| `accent` | 普段のアクセント | `#D71921`（仮） | `#E5252A`（仮） | 未実装 |
-| `onAccent` | `accent` の上の文字 | `#FFFFFF` | `#FFFFFF` | 未実装 |
-| `agentAccent` | AI が操作しているときのアクセント（`accent` の補色） | `#00717C`（仮） | `#0DC4D6`（仮） | 未実装 |
-| `onAgentAccent` | `agentAccent` の上の文字 | `#FFFFFF` | `#000000` | 未実装 |
+| `surface` | パネルなど一段上の面 | `#F4F4F4`（仮） | `#1A1A1A`（仮） | 実装済み |
+| `muted` | 補助の文字・無効状態 | `#6B6B6B`（仮） | `#8A8A8A`（仮） | 実装済み |
+| `border` | 罫線 | `#D4D4D4`（仮） | `#333333`（仮） | 実装済み |
+| `accent` | 普段のアクセント | `#D71921`（仮） | `#E5252A`（仮） | 実装済み |
+| `onAccent` | `accent` の上の文字 | `#FFFFFF` | `#FFFFFF` | 実装済み |
+| `agentAccent` | AI が操作しているときのアクセント（`accent` の補色） | `#00717C`（仮） | `#0DC4D6`（仮） | 実装済み |
+| `onAgentAccent` | `agentAccent` の上の文字 | `#FFFFFF` | `#000000` | 実装済み |
 | `danger` / `onDanger` | エラー・破壊的な操作 | 未定 | 未定 | 未実装 |
 
 コントラスト比（WCAG の基準は文字が 4.5:1、UI の部品が 3:1）:
@@ -81,8 +81,8 @@
 
 ### 4.4 線・余白
 
-- 線の太さは `hairline`（1）と `strong`（2）の 2 段階にする（未実装）。
-- 余白は 4 の倍数で段階を作る（具体的な段階は未定）。
+- 線の太さは `hairline`（1）と `strong`（2）の 2 段階にする（実装済み）。
+- 余白は基本単位 `unit`（4）の倍数で取る。`theme.space(n)` が `unit * n` を返す（実装済み）。名前付きの段階を作るかは未定。
 
 ### 4.5 書体のロール
 
@@ -95,6 +95,7 @@
 - 候補はどれも OFL なので同梱できる。
 - 同梱するなら `pubspec.yaml` の `fonts:` に登録して、`TextStyle(fontFamily: ..., package: 'stipple')` で指定する。ライセンスの文書も一緒に入れる。
 - 日本語を出すかどうかで `display` の書体が決まる（未決）。
+- 今は書体を同梱していない。`StThemeData` の `labelStyle`（`monospace` と等幅書体のフォールバック、12px、字間 1.2）と `bodyStyle`（14px）で代用している。色は含めず、部品の側で付ける。
 
 ## 5. AI が操作しているときのアクセント（A案）
 
@@ -143,9 +144,20 @@ StAgentScope(
 
 ## 7. コンポーネントの計画
 
-1. **土台**: `StDotGrid`（ドットを並べた背景）、`StDotMatrixText`、`StHalftoneFill`
-2. **基本の部品**: `StButton`、`StBadge`、`StInput`、`StCheckbox`、`StSwitch`（四角）、`StDivider`
-3. **個性を出す部品**: `StPanel`（Omarchy の窓のような見出しの帯付き）、`StSegmentMeter`（Glyph 風のメーター）、`StKbd`、`StAgentScope`
+1. **土台**: `StDotGrid`（ドットを並べた背景）✅、`StDotMatrixText`、`StHalftoneFill`
+2. **基本の部品**: `StButton` ✅、`StBadge`、`StInput`、`StCheckbox`、`StSwitch`（四角）✅、`StDivider`
+3. **個性を出す部品**: `StPanel`（Omarchy の窓のような見出しの帯付き）、`StSegmentMeter`（Glyph 風のメーター）✅、`StKbd`、`StAgentScope` ✅
+
+✅ は実装済み（2026-12-14）。
+
+### 7.1 実装済みの部品の振る舞い
+
+- **`StButton`**: `filled`（アクセントの塗り）と `outlined`（枠線だけ）の 2 種類。ホバーで同じ色の網点（35%）が乗り、押している間は塗りと文字を反転する。キーボードでフォーカスすると枠線が `strong` になり、色が変わる（`filled` は `foreground`、`outlined` は `accent`。塗りと同じ色にならないようにするため）。`onPressed` が null なら無効で、`surface`・`muted`・`border` で描く。
+- **`StSwitch`**: 四角いつまみ。on はアクセントの塗り。補間せずにその場で切り替える。フォーカスとホバーの見せ方は `StButton` と同じ。
+- **`StSegmentMeter`**: 点を横に並べ、値の分だけ `accent` で点灯する（消灯は `border`）。値が変わると点 1 つずつコマ送りで進む（既定は 1 つ 24ms）。semantics の value に割合を出す。
+- **`StDotGrid`**: `border` 色のドットを `space(4)` 間隔で並べた背景。
+- **`StAgentScope`**: 余白（既定 `space(3)`）は `active` に関係なく常に取るので、切り替えても配置がずれない。点線は 120ms ごとに 1 コマ進み、3 コマで 1 周する。
+- 押せる部品の状態（ホバー・押下・フォーカス）と Enter・Space での操作は、内部の `Pressable`（`lib/src/foundation/`、非公開）にまとめている。
 
 部品を足したら `example/` のギャラリーにも作例を足す。
 
@@ -160,5 +172,6 @@ StAgentScope(
 
 - 既定のテーマをダークにするかライトにするか（Nothing と Omarchy に寄せるならダーク）。
 - `display` の書体（日本語を出すかどうかで決まる）。
-- `surface`、`muted`、`border`、`danger` の値と、余白の段階。
+- `surface`、`muted`、`border` の値の調整（今は仮）と、`danger` の値。余白に名前付きの段階を作るか。
+- ダークの無効なスイッチがかなり見えにくい（`surface` と `border` の差が小さい）。無効状態のコントラストをどこまで確保するか。
 - example のプラットフォーム側の名前（`linux/`、`windows/`、`macos/`、`web/` に残っている `new_ui_example`）と `new_ui.iml` を変えるかどうか。
