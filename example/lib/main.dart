@@ -22,9 +22,11 @@ class _GalleryAppState extends State<GalleryApp> {
       debugShowCheckedModeBanner: false,
       builder: (context, _) => StTheme(
         data: theme,
-        child: GalleryPage(
-          dark: _dark,
-          onDarkChanged: (v) => setState(() => _dark = v),
+        child: StToaster(
+          child: GalleryPage(
+            dark: _dark,
+            onDarkChanged: (v) => setState(() => _dark = v),
+          ),
         ),
       ),
     );
@@ -50,6 +52,19 @@ class _GalleryPageState extends State<GalleryPage> {
   bool _switch = true;
   double _meter = 0.5;
   int _presses = 0;
+  int _toasts = 0;
+
+  static const _messages = [
+    'Deploy finished',
+    'Build started',
+    'Tests passed',
+    'Agent edited 3 files',
+  ];
+
+  void _showToast() {
+    StToaster.of(context).show(_messages[_toasts % _messages.length]);
+    _toasts++;
+  }
 
   void _nudge(double delta) =>
       setState(() => _meter = (_meter + delta).clamp(0.0, 1.0));
@@ -136,6 +151,14 @@ class _GalleryPageState extends State<GalleryPage> {
                           color: theme.muted,
                         ),
                       ],
+                    ),
+                    const _Section('TOAST'),
+                    const StToast(message: 'Deploy finished'),
+                    SizedBox(height: theme.space(3)),
+                    StButton(
+                      variant: StButtonVariant.outlined,
+                      onPressed: _showToast,
+                      child: const Text('SHOW TOAST'),
                     ),
                   ],
                 ),
