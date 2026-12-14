@@ -230,8 +230,15 @@ class HalftonePainter extends CustomPainter {
   /// トーンのむらの強さ。
   static const _noiseAmount = 0.35;
 
-  /// stipple の点の直径（[pitch] に対する割合）。既定の間隔 1.6 で直径 1.5。
-  static const _stippleDot = 0.9375;
+  /// stipple の点の直径（[pitch] に対する割合）。トーン 0 で [_stippleDotBase]、
+  /// トーン 1 で [_stippleDotBase] + [_stippleDotGrow]。既定の間隔 2.0 で
+  /// 直径 0.84〜2.54。間隔より太るので、濃い側では点同士が重なる。
+  /// halftone-ui の点の大きさの決め方（半径 0.42 + 0.85 × トーン）に合わせた。
+  static const _stippleDotBase = 0.42;
+  static const _stippleDotGrow = 0.85;
+
+  /// stipple の点の大きさの段階数。段階ごとに一度に描く。
+  static const _stippleLevels = 16;
 
   /// am の点の直径の上限（[pitch] に対する割合）。隣とくっつく手前で止める。
   static const _amMaxDot = 0.95;
@@ -280,20 +287,26 @@ class HalftonePainter extends CustomPainter {
 
     switch (screen) {
       case StHalftoneScreen.stipple:
-        final out = Float32List(cloud.points.length);
-        var n = 0;
+        // 点はトーンに合わせて太らせる。大きさを段階に丸め、段階ごとに描く。
+        final buckets = List.generate(_stippleLevels + 1, (_) => <double>[]);
         for (var i = 0; i < cloud.length; i++) {
           final x = cloud.points[i * 2];
           final y = cloud.points[i * 2 + 1];
-          if (toneAt(x, y) <= cloud.thresholds[i]) continue;
-          out[n++] = _snap(x);
-          out[n++] = _snap(y);
+          final tone = toneAt(x, y);
+          if (tone <= cloud.thresholds[i]) continue;
+          buckets[(tone * _stippleLevels).round()]
+            ..add(_snap(x))
+            ..add(_snap(y));
         }
-        if (n > 0) {
-          paint.strokeWidth = pitch * _stippleDot;
+        for (var level = 0; level <= _stippleLevels; level++) {
+          final points = buckets[level];
+          if (points.isEmpty) continue;
+          paint.strokeWidth =
+              pitch *
+              (_stippleDotBase + _stippleDotGrow * level / _stippleLevels);
           canvas.drawRawPoints(
             ui.PointMode.points,
-            Float32List.sublistView(out, 0, n),
+            Float32List.fromList(points),
             paint,
           );
         }

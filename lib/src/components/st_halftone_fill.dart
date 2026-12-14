@@ -60,8 +60,8 @@ class StHalftoneFill extends StatefulWidget {
   /// 間隔。null なら stipple は [defaultStipplePitch]、am は [defaultAmPitch]。
   final double? pitch;
 
-  /// stipple の既定の点の間隔。点の直径（1.5）に近づけて、濃い側を詰める。
-  static const defaultStipplePitch = 1.6;
+  /// stipple の既定の点の間隔。点はトーンに合わせて直径 0.84〜2.54 に太る。
+  static const defaultStipplePitch = 2.0;
 
   /// am の既定の格子の間隔。
   static const defaultAmPitch = 4.0;
