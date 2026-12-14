@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 
 /// 押せる部品が共通で持つ状態。
@@ -20,7 +22,9 @@ class PressableState {
 
 /// ホバー・押下・フォーカスを追い、[builder] に状態を渡す。
 ///
-/// Enter と Space（[ActivateIntent]）でも [onActivate] を呼ぶ。
+/// Enter と Space（[ActivateIntent]）でも [onActivate] を呼ぶ。キーで押したときは
+/// [keyPressDuration] のあいだ `pressed` にして、押した手応えを見せる。
+/// 動きを減らす設定のときは見せない。
 class Pressable extends StatefulWidget {
   const Pressable({
     super.key,
@@ -36,6 +40,9 @@ class Pressable extends StatefulWidget {
   final bool autofocus;
   final FocusNode? focusNode;
 
+  /// キーで押したときに `pressed` を見せる長さ（60ms のコマを 2 つ）。
+  static const keyPressDuration = Duration(milliseconds: 120);
+
   @override
   State<Pressable> createState() => _PressableState();
 }
@@ -45,12 +52,17 @@ class _PressableState extends State<Pressable> {
   bool _pressed = false;
   bool _focused = false;
 
+  /// キーで押した直後だけ true。
+  bool _keyPressed = false;
+  Timer? _keyTimer;
+
   bool get _enabled => widget.onActivate != null;
 
   late final Map<Type, Action<Intent>> _actions = {
     ActivateIntent: CallbackAction<ActivateIntent>(
       onInvoke: (_) {
         widget.onActivate?.call();
+        _flashPressed();
         return null;
       },
     ),
@@ -60,13 +72,31 @@ class _PressableState extends State<Pressable> {
     if (_pressed != value) setState(() => _pressed = value);
   }
 
+  void _flashPressed() {
+    if (!mounted || !_enabled) return;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
+    _keyTimer?.cancel();
+    setState(() => _keyPressed = true);
+    _keyTimer = Timer(Pressable.keyPressDuration, () {
+      if (mounted) setState(() => _keyPressed = false);
+    });
+  }
+
   @override
   void didUpdateWidget(Pressable oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!_enabled) {
       _pressed = false;
       _hovered = false;
+      _keyPressed = false;
+      _keyTimer?.cancel();
     }
+  }
+
+  @override
+  void dispose() {
+    _keyTimer?.cancel();
+    super.dispose();
   }
 
   @override
@@ -74,7 +104,7 @@ class _PressableState extends State<Pressable> {
     final state = PressableState(
       enabled: _enabled,
       hovered: _enabled && _hovered,
-      pressed: _enabled && _pressed,
+      pressed: _enabled && (_pressed || _keyPressed),
       focused: _enabled && _focused,
     );
     return FocusableActionDetector(

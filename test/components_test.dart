@@ -1,5 +1,8 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:stipple/src/foundation/pressable.dart';
 import 'package:stipple/stipple.dart';
 
 Widget _wrap(
@@ -24,7 +27,7 @@ void main() {
     testWidgets('押すと onPressed を呼ぶ', (tester) async {
       var count = 0;
       await tester.pumpWidget(
-        _wrap(StButton(onPressed: () => count++, child: const Text('GO'))),
+        _wrap(StButton(onPressed: () => count++, label: 'GO')),
       );
       await tester.tap(find.text('GO'));
       expect(count, 1);
@@ -33,13 +36,149 @@ void main() {
     testWidgets('onPressed が null なら無効として扱う', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
-        _wrap(const StButton(onPressed: null, child: Text('GO'))),
+        _wrap(const StButton(onPressed: null, label: 'GO')),
       );
       expect(
         tester.getSemantics(find.byType(StButton)),
         isSemantics(isButton: true, hasEnabledState: true, isEnabled: false),
       );
       handle.dispose();
+    });
+    testWidgets('ラベルは大文字で出し、読み上げには元の文字を使う', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_wrap(StButton(onPressed: () {}, label: 'Save')));
+      expect(find.text('SAVE'), findsOneWidget);
+      expect(
+        tester.getSemantics(find.byType(StButton)),
+        isSemantics(label: 'Save', isButton: true),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('大きさごとに高さが変わる', (tester) async {
+      const theme = StThemeData.light();
+      for (final (size, height) in [
+        (StButtonSize.sm, theme.space(7)),
+        (StButtonSize.md, theme.space(9)),
+        (StButtonSize.lg, theme.space(11)),
+      ]) {
+        await tester.pumpWidget(
+          _wrap(StButton(onPressed: () {}, label: 'GO', size: size)),
+        );
+        expect(tester.getSize(find.byType(StButton)).height, height);
+      }
+    });
+
+    testWidgets('横に伸ばしても、中身は真ん中に置く', (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          SizedBox(
+            width: 300,
+            child: StButton(onPressed: () {}, label: 'GO'),
+          ),
+        ),
+      );
+      final button = tester.getRect(find.byType(StButton));
+      final text = tester.getRect(find.text('GO'));
+      expect(button.width, 300);
+      expect(text.center.dx, moreOrLessEquals(button.center.dx));
+      expect(text.center.dy, moreOrLessEquals(button.center.dy));
+    });
+
+    Color fillOf(WidgetTester tester) {
+      final box = tester.widget<DecoratedBox>(
+        find.descendant(
+          of: find.byType(StButton),
+          matching: find.byType(DecoratedBox),
+        ),
+      );
+      return (box.decoration as BoxDecoration).color!;
+    }
+
+    testWidgets('ホバーすると塗りの色が少し変わる', (tester) async {
+      // テストの環境は既定でタッチ用の見せ方になり、ホバーが出ないので切り替える。
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTraditional;
+      addTearDown(
+        () => FocusManager.instance.highlightStrategy =
+            FocusHighlightStrategy.automatic,
+      );
+      const theme = StThemeData.light();
+      await tester.pumpWidget(_wrap(StButton(onPressed: () {}, label: 'GO')));
+      expect(fillOf(tester), theme.accent);
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(find.byType(StButton)));
+      await tester.pump();
+      expect(
+        fillOf(tester),
+        Color.alphaBlend(
+          theme.foreground.withValues(alpha: StButton.hoverOverlay),
+          theme.accent,
+        ),
+      );
+    });
+
+    Widget keyboardButton(VoidCallback onPressed) => Shortcuts(
+      shortcuts: WidgetsApp.defaultShortcuts,
+      child: StButton(onPressed: onPressed, label: 'GO', autofocus: true),
+    );
+
+    testWidgets('secondary は foreground で塗り、押している間は反転する', (tester) async {
+      for (final theme in const [StThemeData.light(), StThemeData.dark()]) {
+        await tester.pumpWidget(
+          _wrap(
+            StButton(
+              onPressed: () {},
+              label: 'GO',
+              variant: StButtonVariant.secondary,
+            ),
+            theme: theme,
+          ),
+        );
+        expect(fillOf(tester), theme.foreground);
+
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.byType(StButton)),
+        );
+        await tester.pump();
+        expect(fillOf(tester), theme.background);
+        await gesture.up();
+        await tester.pump();
+        expect(fillOf(tester), theme.foreground);
+      }
+    });
+
+    testWidgets('Enter で押すと一瞬だけ反転する', (tester) async {
+      const theme = StThemeData.light();
+      var count = 0;
+      await tester.pumpWidget(_wrap(keyboardButton(() => count++)));
+      await tester.pump();
+      expect(fillOf(tester), theme.accent);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(count, 1);
+      expect(fillOf(tester), theme.onAccent);
+
+      await tester.pump(Pressable.keyPressDuration);
+      expect(fillOf(tester), theme.accent);
+    });
+
+    testWidgets('動きを減らす設定なら、キーで押しても反転しない', (tester) async {
+      const theme = StThemeData.light();
+      var count = 0;
+      await tester.pumpWidget(
+        _wrap(keyboardButton(() => count++), disableAnimations: true),
+      );
+      await tester.pump();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(count, 1);
+      expect(fillOf(tester), theme.accent);
     });
   });
 
