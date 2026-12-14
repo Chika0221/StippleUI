@@ -46,12 +46,12 @@ class StToast extends StatelessWidget {
         child: StHalftoneFill(
           printed: printed,
           animateIn: animateIn,
-          extent: theme.space(36),
+          extent: theme.space(40),
           child: Padding(
             padding: EdgeInsets.only(
               left: theme.space(4),
               // 文字が階調にかからないように、階調の長さより広く空ける。
-              right: theme.space(38),
+              right: theme.space(42),
               top: theme.space(3),
               bottom: theme.space(3),
             ),
