@@ -152,6 +152,16 @@ class _GalleryPageState extends State<GalleryPage> {
                         ),
                       ],
                     ),
+                    const _Section('HALFTONE'),
+                    const _HalftoneSample(
+                      label: 'STIPPLE',
+                      screen: StHalftoneScreen.stipple,
+                    ),
+                    SizedBox(height: theme.space(2)),
+                    const _HalftoneSample(
+                      label: 'AM',
+                      screen: StHalftoneScreen.am,
+                    ),
                     const _Section('TOAST'),
                     const StToast(message: 'Deploy finished'),
                     SizedBox(height: theme.space(3)),
@@ -239,6 +249,39 @@ class _Row extends StatelessWidget {
       runSpacing: theme.space(3),
       crossAxisAlignment: WrapCrossAlignment.center,
       children: children,
+    );
+  }
+}
+
+class _HalftoneSample extends StatelessWidget {
+  const _HalftoneSample({required this.label, required this.screen});
+
+  final String label;
+  final StHalftoneScreen screen;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = StTheme.of(context);
+    return SizedBox(
+      width: theme.space(80),
+      height: theme.space(10),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: theme.surface,
+          border: Border.all(color: theme.border, width: theme.hairline),
+        ),
+        child: StHalftoneFill(
+          screen: screen,
+          animateIn: true,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: EdgeInsets.only(left: theme.space(4)),
+              child: _Label(label, color: theme.foreground),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
