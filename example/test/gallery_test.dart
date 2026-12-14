@@ -39,4 +39,15 @@ void main() {
       const StThemeData.light(),
     );
   });
+
+  testWidgets('SHOW TOAST でトーストが出る', (tester) async {
+    await tester.pumpWidget(const GalleryApp());
+    await tester.ensureVisible(find.text('SHOW TOAST'));
+    await tester.tap(find.text('SHOW TOAST'));
+    await tester.pump();
+    // ギャラリーの見本と、出したトーストの 2 つ。
+    expect(find.text('Deploy finished'), findsNWidgets(2));
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.text('Deploy finished'), findsOneWidget);
+  });
 }

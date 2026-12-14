@@ -22,9 +22,11 @@ class _GalleryAppState extends State<GalleryApp> {
       debugShowCheckedModeBanner: false,
       builder: (context, _) => StTheme(
         data: theme,
-        child: GalleryPage(
-          dark: _dark,
-          onDarkChanged: (v) => setState(() => _dark = v),
+        child: StToaster(
+          child: GalleryPage(
+            dark: _dark,
+            onDarkChanged: (v) => setState(() => _dark = v),
+          ),
         ),
       ),
     );
@@ -50,6 +52,19 @@ class _GalleryPageState extends State<GalleryPage> {
   bool _switch = true;
   double _meter = 0.5;
   int _presses = 0;
+  int _toasts = 0;
+
+  static const _messages = [
+    'Deploy finished',
+    'Build started',
+    'Tests passed',
+    'Agent edited 3 files',
+  ];
+
+  void _showToast() {
+    StToaster.of(context).show(_messages[_toasts % _messages.length]);
+    _toasts++;
+  }
 
   void _nudge(double delta) =>
       setState(() => _meter = (_meter + delta).clamp(0.0, 1.0));
@@ -137,6 +152,24 @@ class _GalleryPageState extends State<GalleryPage> {
                         ),
                       ],
                     ),
+                    const _Section('HALFTONE'),
+                    const _HalftoneSample(
+                      label: 'STIPPLE',
+                      screen: StHalftoneScreen.stipple,
+                    ),
+                    SizedBox(height: theme.space(2)),
+                    const _HalftoneSample(
+                      label: 'AM',
+                      screen: StHalftoneScreen.am,
+                    ),
+                    const _Section('TOAST'),
+                    const StToast(message: 'Deploy finished'),
+                    SizedBox(height: theme.space(3)),
+                    StButton(
+                      variant: StButtonVariant.outlined,
+                      onPressed: _showToast,
+                      child: const Text('SHOW TOAST'),
+                    ),
                   ],
                 ),
               ),
@@ -216,6 +249,39 @@ class _Row extends StatelessWidget {
       runSpacing: theme.space(3),
       crossAxisAlignment: WrapCrossAlignment.center,
       children: children,
+    );
+  }
+}
+
+class _HalftoneSample extends StatelessWidget {
+  const _HalftoneSample({required this.label, required this.screen});
+
+  final String label;
+  final StHalftoneScreen screen;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = StTheme.of(context);
+    return SizedBox(
+      width: theme.space(80),
+      height: theme.space(10),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: theme.surface,
+          border: Border.all(color: theme.border, width: theme.hairline),
+        ),
+        child: StHalftoneFill(
+          screen: screen,
+          animateIn: true,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: EdgeInsets.only(left: theme.space(4)),
+              child: _Label(label, color: theme.foreground),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
