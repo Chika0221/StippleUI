@@ -107,18 +107,31 @@ class _GalleryPageState extends State<GalleryPage> {
                       children: [
                         StButton(
                           onPressed: () => setState(() => _presses++),
-                          child: const Text('PRIMARY'),
+                          label: 'Primary',
+                        ),
+                        StButton(
+                          variant: StButtonVariant.secondary,
+                          onPressed: () => setState(() => _presses++),
+                          label: 'Secondary',
                         ),
                         StButton(
                           variant: StButtonVariant.outlined,
                           onPressed: () => setState(() => _presses++),
-                          child: const Text('OUTLINED'),
+                          label: 'Outlined',
                         ),
-                        const StButton(
-                          onPressed: null,
-                          child: Text('DISABLED'),
-                        ),
+                        const StButton(onPressed: null, label: 'Disabled'),
                         _Label('PRESSED $_presses', color: theme.muted),
+                      ],
+                    ),
+                    SizedBox(height: theme.space(3)),
+                    _Row(
+                      children: [
+                        for (final size in StButtonSize.values)
+                          StButton(
+                            size: size,
+                            onPressed: () => setState(() => _presses++),
+                            label: size.name,
+                          ),
                       ],
                     ),
                     const _Section('SWITCH'),
@@ -139,12 +152,12 @@ class _GalleryPageState extends State<GalleryPage> {
                         StButton(
                           variant: StButtonVariant.outlined,
                           onPressed: () => _nudge(-0.25),
-                          child: const Text('-25'),
+                          label: '-25',
                         ),
                         StButton(
                           variant: StButtonVariant.outlined,
                           onPressed: () => _nudge(0.25),
-                          child: const Text('+25'),
+                          label: '+25',
                         ),
                         _Label(
                           '${(_meter * 100).round()}%',
@@ -168,7 +181,7 @@ class _GalleryPageState extends State<GalleryPage> {
                     StButton(
                       variant: StButtonVariant.outlined,
                       onPressed: _showToast,
-                      child: const Text('SHOW TOAST'),
+                      label: 'Show toast',
                     ),
                   ],
                 ),
